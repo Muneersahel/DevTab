@@ -42,7 +42,16 @@ const processed = await postcss([tailwindcss()]).process(css, {
   to: join(outDir, 'styles.css'),
 });
 
-await writeFile(join(outDir, 'styles.css'), processed.css);
+// Chrome only reads files inside the extension folder, so the fonts are copied into it.
+await build({
+  stdin: { contents: processed.css, loader: 'css', resolveDir: dirname(cssInput) },
+  outfile: join(outDir, 'styles.css'),
+  bundle: true,
+  loader: { '.woff2': 'file' },
+  assetNames: 'fonts/[name]',
+  // The older format is only a fallback, and every supported Chrome reads woff2.
+  external: ['*.woff'],
+});
 await writeFile(
   join(outDir, 'newtab.html'),
   `<!doctype html>
